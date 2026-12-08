@@ -132,10 +132,21 @@ Glasbey.run(256)
   square hole, filled by a third class - so the estimator tests run the
   whole path without a real model. The default `:simplify` reduces that
   inner square to a line, so the main test robot turns it off.
-- There is no test against a real artefact yet. The GOOSE PP-LiteSeg model
-  is 49 MB and GOOSE has no per-image URL to fetch a test image from. The
-  port was checked by hand against the model on eight GOOSE validation
-  images (79-94% group pixel accuracy against their ground truth).
+- `GooseModelTest` runs the real GOOSE PP-LiteSeg-B ONNX on
+  `BB.Inference.OpenCV`, from the test-only `bb_inference_opencv`. The test
+  build downloads the 49 MB model into the shared cache the first time;
+  CI keeps that cache between runs (`enable-bb-inference-cache` in
+  `ci.yml`). Offline, with an empty cache, the build warns that the
+  download failed and the model test fails because the model can't load.
+- The test image is GOOSE's validation frame
+  `2023-05-17_neubiberg_sunny__0383_1684329748563080364`, committed under
+  `test/fixtures/goose/`: the windshield image halved to 1024x500 and saved
+  as a JPEG, and its label map as GOOSE ships it. GOOSE is CC BY-SA 4.0,
+  hence the sidecars and `LICENSES/CC-BY-SA-4.0.txt`; nothing in
+  `test/` is in the Hex package. GOOSE isn't hosted image by image, so the
+  image can't be fetched at test time as `bb_estimator_yolo`'s is.
+- The model agrees with that image's ground truth, folded into groups, on
+  93% of its output pixels; the test asserts more than 90%.
 - Frames come from `BB.Camera.Synthetic` with `clock: :external`; capture,
   then `assert_receive` the segmentation.
 

@@ -89,6 +89,7 @@ defmodule BB.Estimator.SemanticSegmentation.MixProject do
       {:bb_inference, bb_dep("~> 0.2.1", :bb_inference)},
       {:evision, "~> 1.1"},
       {:nx, "~> 1.0"},
+      test_only(:bb_inference_opencv, bb_dep("~> 0.1.1", :bb_inference_opencv)),
 
       # dev/test
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
@@ -100,6 +101,11 @@ defmodule BB.Estimator.SemanticSegmentation.MixProject do
       {:usage_rules, "~> 1.2", only: [:dev], runtime: false}
     ]
   end
+
+  defp test_only(app, requirement) when is_binary(requirement),
+    do: {app, requirement, only: :test}
+
+  defp test_only(app, opts), do: {app, Keyword.put(opts, :only, :test)}
 
   # The test robots' artefacts are placed by bb_inference's compiler, as they
   # would be in an application.
