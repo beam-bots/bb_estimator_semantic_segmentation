@@ -122,6 +122,9 @@ defmodule BB.Message.Vision.Segmentation do
     @outline_alpha 0.9
     @label_colour %{red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0}
     @label_background %{red: 0.0, green: 0.0, blue: 0.0, alpha: 0.6}
+    @label_font_size 12.0
+    @label_advance 0.6
+    @label_descent 0.25
 
     # Generated with Glasbey, Heijden, Toh and Gray's greedy method
     # ("Colour displays for categorical images", 2007) over a 32-level RGB
@@ -170,7 +173,7 @@ defmodule BB.Message.Vision.Segmentation do
         width: segmentation.width,
         height: segmentation.height,
         lifetime: segmentation.overlay_lifetime,
-        primitives: Enum.map(segmentation.regions, &fill/1) ++ labels(segmentation.regions)
+        primitives: Enum.map(segmentation.regions, &fill/1) ++ labels(segmentation)
       )
     end
 
@@ -183,21 +186,35 @@ defmodule BB.Message.Vision.Segmentation do
       )
     end
 
-    defp labels(regions) do
-      regions
+    defp labels(segmentation) do
+      segmentation.regions
       |> Enum.group_by(& &1.class)
       |> Enum.sort()
-      |> Enum.map(fn {_class, regions} -> label(Enum.max_by(regions, &area/1)) end)
+      |> Enum.map(fn {_class, regions} ->
+        label(Enum.max_by(regions, &area/1), segmentation)
+      end)
     end
 
-    defp label(%{rings: [outer | _]} = region) do
+    defp label(%{rings: [outer | _]} = region, frame) do
+      text = region.label || Integer.to_string(region.class)
+      {x, y} = Enum.min_by(outer, &elem(&1, 1))
+
       Text.new!(
-        position: Enum.min_by(outer, &elem(&1, 1)),
-        text: region.label || Integer.to_string(region.class),
-        font_size: 12.0,
+        position: {clamp_x(x, text, frame.width), clamp_y(y, frame.height)},
+        text: text,
+        font_size: @label_font_size,
         text_color: @label_colour,
         background_color: @label_background
       )
+    end
+
+    defp clamp_x(x, text, frame_width) do
+      estimated_width = String.length(text) * @label_font_size * @label_advance
+      x |> min(frame_width - estimated_width) |> max(0.0)
+    end
+
+    defp clamp_y(y, frame_height) do
+      y |> min(frame_height - @label_font_size * @label_descent) |> max(@label_font_size)
     end
 
     # The shoelace formula over the outer ring; holes don't change which

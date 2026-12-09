@@ -80,10 +80,44 @@ defmodule BB.Message.Vision.SegmentationTest do
       %Layer{primitives: primitives} = Annotation.layer(message.payload)
 
       assert [
-               %Text{text: "grass", position: {10.0, 10.0}},
+               %Text{text: "grass", position: {10.0, 12.0}},
                %Text{text: "4", position: {40.0, 40.0}}
              ] =
                Enum.filter(primitives, &is_struct(&1, Text))
+    end
+
+    test "keeps a label touching the top edge inside the frame" do
+      sky = %Region{class: 0, label: "sky", rings: [[{0.0, 0.0}, {640.0, 0.0}, {640.0, 100.0}]]}
+      {:ok, message} = Segmentation.new(:camera, regions: [sky], width: 640, height: 480)
+
+      assert [%Text{position: {_x, y}, font_size: font_size}] = labels(message)
+      assert y >= font_size
+    end
+
+    test "keeps a label near the right edge inside the frame" do
+      ground = %Region{
+        class: 1,
+        label: "natural_ground",
+        rings: [[{630.0, 200.0}, {640.0, 480.0}, {500.0, 480.0}]]
+      }
+
+      {:ok, message} = Segmentation.new(:camera, regions: [ground], width: 640, height: 480)
+
+      assert [%Text{position: {x, _y}, text: text, font_size: font_size}] = labels(message)
+      assert x >= 0.0
+      assert x + String.length(text) * font_size * 0.6 <= 640
+    end
+
+    test "pins a label wider than the frame to the left edge" do
+      ground = %Region{
+        class: 1,
+        label: "natural_ground",
+        rings: [[{30.0, 20.0}, {40.0, 40.0}, {20.0, 40.0}]]
+      }
+
+      {:ok, message} = Segmentation.new(:camera, regions: [ground], width: 40, height: 40)
+
+      assert [%Text{position: {+0.0, _y}}] = labels(message)
     end
 
     test "lives 500 milliseconds by default" do
@@ -104,5 +138,10 @@ defmodule BB.Message.Vision.SegmentationTest do
 
       assert %Layer{lifetime: :infinity} = Annotation.layer(message.payload)
     end
+  end
+
+  defp labels(message) do
+    %Layer{primitives: primitives} = Annotation.layer(message.payload)
+    Enum.filter(primitives, &is_struct(&1, Text))
   end
 end
