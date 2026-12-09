@@ -9,7 +9,7 @@ defmodule BB.Estimator.SemanticSegmentation.MixProject do
   A generic Beam Bots semantic segmentation estimator for camera frames, running any model declared with BB.Inference.
   """
 
-  @version "0.1.0"
+  @version "0.1.1"
 
   def project do
     [
